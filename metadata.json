@@ -1,0 +1,6 @@
+{
+  "name": "Third Place",
+  "description": "Interactive neighborhood coffee shop and remote-work spot explorer on Google Maps with custom category pins, Wi-Fi and noise ratings, photo cards, walking route previews, and live community reviews.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

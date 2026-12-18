@@ -1,0 +1,139 @@
+{
+  "entities": {
+    "SpotStatus": {
+      "title": "SpotStatus",
+      "description": "Community-contributed live workspace conditions for a coffee shop identified by its Google placeId.",
+      "type": "object",
+      "properties": {
+        "placeId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "wifiMbps": { "type": "number", "description": "Reported download speed in Mbps (1 to 2000)." },
+        "noiseLevel": { "type": "string", "enum": ["quiet", "moderate", "lively"] },
+        "seatingLevel": { "type": "string", "enum": ["plenty", "limited", "full"] },
+        "crowdLevel": { "type": "string", "enum": ["calm", "busy", "packed"] },
+        "categoryOverride": { "type": "string", "enum": ["quiet_study", "fast_wifi", "roastery", "patio"] },
+        "powerOutlets": { "type": "string", "enum": ["plenty", "some", "scarce"] },
+        "avgCommunityRating": { "type": "number", "description": "Average community star rating (0 to 5)." },
+        "reviewCount": { "type": "number", "description": "Total community reviews submitted." },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "placeId",
+        "visibility",
+        "wifiMbps",
+        "noiseLevel",
+        "seatingLevel",
+        "crowdLevel",
+        "categoryOverride",
+        "powerOutlets",
+        "avgCommunityRating",
+        "reviewCount",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "A user-submitted remote-work coffee shop review with star rating and workspace conditions.",
+      "type": "object",
+      "properties": {
+        "placeId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "rating": { "type": "number", "description": "Star rating from 1 to 5." },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "comment": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "wifiMbps": { "type": "number", "description": "Observed Wi-Fi speed in Mbps (1 to 2000)." },
+        "noiseLevel": { "type": "string", "enum": ["quiet", "moderate", "lively"] },
+        "seatingLevel": { "type": "string", "enum": ["plenty", "limited", "full"] },
+        "crowdLevel": { "type": "string", "enum": ["calm", "busy", "packed"] },
+        "hasPhotoCard": { "type": "boolean" },
+        "photoCardId": { "type": "string", "maxLength": 128 },
+        "presetPhotoKey": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "placeId",
+        "visibility",
+        "authorId",
+        "authorName",
+        "rating",
+        "title",
+        "comment",
+        "wifiMbps",
+        "noiseLevel",
+        "seatingLevel",
+        "crowdLevel",
+        "hasPhotoCard",
+        "photoCardId",
+        "presetPhotoKey",
+        "createdAt"
+      ]
+    },
+    "ReviewPhoto": {
+      "title": "ReviewPhoto",
+      "description": "Compressed photo card uploaded alongside a community review, stored separately to keep review list reads compact.",
+      "type": "object",
+      "properties": {
+        "reviewId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "placeId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "caption": { "type": "string", "maxLength": 120 },
+        "imageData": { "type": "string", "minLength": 10, "maxLength": 85000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reviewId", "placeId", "visibility", "authorId", "caption", "imageData", "createdAt"]
+    },
+    "Bookmark": {
+      "title": "Bookmark",
+      "description": "Owner-private saved coffee shop reference and optional personal note.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "placeId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "note": { "type": "string", "maxLength": 240 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "placeId", "note", "lat", "lng", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Minimal public display profile with no email or sensitive PII.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "photoURL": { "type": "string", "maxLength": 400 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "photoURL", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/spotStatuses/{placeId}": {
+      "schema": { "$ref": "#/entities/SpotStatus" },
+      "description": "Publicly readable community workspace metrics per Google placeId."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Community reviews with star ratings and observed conditions."
+    },
+    "/reviewPhotos/{photoId}": {
+      "schema": { "$ref": "#/entities/ReviewPhoto" },
+      "description": "Uploaded photo cards attached to reviews (kept separate for read efficiency)."
+    },
+    "/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/Bookmark" },
+      "description": "Private saved coffee shops per authenticated user."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Minimal non-PII public profile for authenticated contributors."
+    }
+  }
+}

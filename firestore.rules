@@ -1,0 +1,258 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidNoise(val) {
+      return val in ['quiet', 'moderate', 'lively'];
+    }
+
+    function isValidSeating(val) {
+      return val in ['plenty', 'limited', 'full'];
+    }
+
+    function isValidCrowd(val) {
+      return val in ['calm', 'busy', 'packed'];
+    }
+
+    function isValidCategory(val) {
+      return val in ['quiet_study', 'fast_wifi', 'roastery', 'patio'];
+    }
+
+    function isValidOutlets(val) {
+      return val in ['plenty', 'some', 'scarce'];
+    }
+
+    function isValidImageData(val) {
+      return val is string
+        && val.size() >= 10
+        && val.size() <= 85000
+        && (val.matches('^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$')
+          || val.matches('^https://.+'));
+    }
+
+    function isValidPhotoUrl(val) {
+      return val is string
+        && val.size() <= 400
+        && (val.size() == 0 || val.matches('^https://.+'));
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidSpotStatus(data, placeId) {
+      return data.keys().hasAll([
+          'placeId', 'visibility', 'wifiMbps', 'noiseLevel', 'seatingLevel',
+          'crowdLevel', 'categoryOverride', 'powerOutlets',
+          'avgCommunityRating', 'reviewCount', 'updatedBy', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'placeId', 'visibility', 'wifiMbps', 'noiseLevel', 'seatingLevel',
+          'crowdLevel', 'categoryOverride', 'powerOutlets',
+          'avgCommunityRating', 'reviewCount', 'updatedBy', 'updatedAt'
+        ])
+        && data.placeId is string && data.placeId == placeId && isValidId(data.placeId)
+        && data.visibility == 'public'
+        && data.wifiMbps is number && data.wifiMbps >= 1 && data.wifiMbps <= 2000
+        && isValidNoise(data.noiseLevel)
+        && isValidSeating(data.seatingLevel)
+        && isValidCrowd(data.crowdLevel)
+        && isValidCategory(data.categoryOverride)
+        && isValidOutlets(data.powerOutlets)
+        && data.avgCommunityRating is number && data.avgCommunityRating >= 0 && data.avgCommunityRating <= 5
+        && data.reviewCount is number && data.reviewCount >= 0 && data.reviewCount <= 100000
+        && data.updatedBy is string && data.updatedBy == request.auth.uid
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll([
+          'placeId', 'visibility', 'authorId', 'authorName', 'rating', 'title',
+          'comment', 'wifiMbps', 'noiseLevel', 'seatingLevel', 'crowdLevel',
+          'hasPhotoCard', 'photoCardId', 'presetPhotoKey', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'placeId', 'visibility', 'authorId', 'authorName', 'rating', 'title',
+          'comment', 'wifiMbps', 'noiseLevel', 'seatingLevel', 'crowdLevel',
+          'hasPhotoCard', 'photoCardId', 'presetPhotoKey', 'createdAt'
+        ])
+        && data.placeId is string && data.placeId.size() >= 3 && isValidId(data.placeId)
+        && data.visibility == 'public'
+        && data.authorId is string && data.authorId == request.auth.uid
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.comment is string && data.comment.size() >= 1 && data.comment.size() <= 1000
+        && data.wifiMbps is number && data.wifiMbps >= 1 && data.wifiMbps <= 2000
+        && isValidNoise(data.noiseLevel)
+        && isValidSeating(data.seatingLevel)
+        && isValidCrowd(data.crowdLevel)
+        && data.hasPhotoCard is bool
+        && data.photoCardId is string && data.photoCardId.size() <= 128
+        && data.presetPhotoKey is string && data.presetPhotoKey.size() <= 40
+        && data.createdAt is timestamp;
+    }
+
+    function isValidReviewPhoto(data) {
+      return data.keys().hasAll([
+          'reviewId', 'placeId', 'visibility', 'authorId', 'caption', 'imageData', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'reviewId', 'placeId', 'visibility', 'authorId', 'caption', 'imageData', 'createdAt'
+        ])
+        && data.reviewId is string && isValidId(data.reviewId)
+        && data.placeId is string && isValidId(data.placeId)
+        && data.visibility == 'public'
+        && data.authorId is string && data.authorId == request.auth.uid
+        && data.caption is string && data.caption.size() <= 120
+        && isValidImageData(data.imageData)
+        && data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    function isValidBookmark(data) {
+      return data.keys().hasAll(['userId', 'placeId', 'note', 'lat', 'lng', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'placeId', 'note', 'lat', 'lng', 'createdAt'])
+        && data.userId is string && data.userId == request.auth.uid
+        && data.placeId is string && isValidId(data.placeId)
+        && data.note is string && data.note.size() <= 240
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['userId', 'displayName', 'photoURL', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'displayName', 'photoURL', 'updatedAt'])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && isValidPhotoUrl(data.photoURL)
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    // --- Collection Rules ---
+
+    // Community live conditions & aggregate ratings per placeId
+    match /spotStatuses/{placeId} {
+      allow get: if isValidId(placeId) && resource.data.visibility == 'public';
+      allow list: if resource.data.visibility == 'public';
+      allow create: if isVerifiedUser()
+        && isValidId(placeId)
+        && isValidSpotStatus(incoming(), placeId);
+      allow update: if isVerifiedUser()
+        && isValidId(placeId)
+        && isValidSpotStatus(incoming(), placeId)
+        && incoming().placeId == existing().placeId
+        && incoming().visibility == existing().visibility
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'wifiMbps', 'noiseLevel', 'seatingLevel', 'crowdLevel',
+          'categoryOverride', 'powerOutlets', 'avgCommunityRating',
+          'reviewCount', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Community reviews
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId) && resource.data.visibility == 'public';
+      allow list: if resource.data.visibility == 'public';
+      allow create: if isVerifiedUser()
+        && isValidId(reviewId)
+        && isValidReview(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(reviewId)
+        && isValidReview(incoming())
+        && existing().authorId == request.auth.uid
+        && incoming().authorId == existing().authorId
+        && incoming().placeId == existing().placeId
+        && incoming().visibility == existing().visibility
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'rating', 'title', 'comment', 'wifiMbps', 'noiseLevel',
+          'seatingLevel', 'crowdLevel', 'hasPhotoCard', 'photoCardId', 'presetPhotoKey'
+        ]);
+      allow delete: if isVerifiedUser()
+        && isValidId(reviewId)
+        && existing().authorId == request.auth.uid;
+    }
+
+    // Separate compressed photo cards for reviews
+    match /reviewPhotos/{photoId} {
+      allow get: if isValidId(photoId) && resource.data.visibility == 'public';
+      allow list: if resource.data.visibility == 'public';
+      allow create: if isVerifiedUser()
+        && isValidId(photoId)
+        && isValidReviewPhoto(incoming());
+      allow update: if false;
+      allow delete: if isVerifiedUser()
+        && isValidId(photoId)
+        && existing().authorId == request.auth.uid;
+    }
+
+    // Private saved spots per user
+    match /bookmarks/{bookmarkId} {
+      allow get: if isVerifiedUser()
+        && isValidId(bookmarkId)
+        && resource.data.userId == request.auth.uid;
+      allow list: if isVerifiedUser()
+        && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(bookmarkId)
+        && isValidBookmark(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(bookmarkId)
+        && isValidBookmark(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().placeId == existing().placeId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['note']);
+      allow delete: if isVerifiedUser()
+        && isValidId(bookmarkId)
+        && existing().userId == request.auth.uid;
+    }
+
+    // Minimal non-PII user profiles
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isVerifiedUser() && userId == request.auth.uid;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserProfile(incoming(), userId);
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserProfile(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'photoURL', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+  }
+}
